@@ -1,0 +1,8 @@
+# Ignore everything
+*
+
+# But keep these files
+!.gitignore
+!power_calculation_county_regs.R
+!power_calculation_grid_regs.R
+!README.md
