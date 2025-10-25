@@ -57,11 +57,13 @@ set.seed(123)
 treat_share = 0.35
 
 # Set of treatment effects to test
-treat_effects = seq(0.0025, 0.01, by = 0.0025)
+treat_effects = seq(0.005, 0.015, by = 0.002)
+
 
 # Number of replications
-rep_count = 100
-
+rep_count = 500
+  
+  
 # List of communities
 CID_list <- unique(gridded_balanced$CID)
 
@@ -89,14 +91,13 @@ sim_power_reg <- function(treat_effect) {
   
   # Build in the treatment effect
   test_data <- test_data %>% 
-    mutate(ln_built = ifelse(treat==1 & SFHA==1, ln_built - treat_effect, ln_built))
+    mutate(ln_built = ifelse(treat==1 & SFHA==1, ln_built + treat_effect, ln_built))
   
-  fit <- felm(ln_built ~ treat | SFHA + CID_year | 0 | CID, test_data)
-  reg_results <- summary(fit)$coefficients[1,4]
+  fit <- felm(ln_built ~ treat*SFHA | cell_id + CID_year | 0 | CID, test_data)
+  reg_results <- summary(fit)$coefficients[3,4]
   
   return(reg_results)
 }
-
 
 
 # Execute calculation
@@ -105,7 +106,6 @@ power <- sapply(treat_effects,
                   sims <- replicate(rep_count,sim_power_reg(x))
                   sim_power <- length(sims[sims<.05])/length(sims)
                   return(sim_power)})
-
 
 
 # Combine into dataframe
@@ -117,11 +117,11 @@ ggplot(plot_df, aes(x=treat_effects, y=power))+
   geom_line() + 
   geom_hline(yintercept = 0.8, color = "red", linetype = "dashed") +
   labs(x = "Treatment effect magnitude", y = "Power",
-       title = "Grid-cell-level regression",
+       title = "Grid cell level regression",
        subtitle = "Outcome: log housing built") + 
   theme_bw()
 
-ggsave("Power_figure_county_regs.png", height=4, width=6, dpi=600)
+ggsave("Power_figure_grid_regs.png", height=4, width=6, dpi=600)
 
 
 
